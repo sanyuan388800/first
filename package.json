@@ -4,11 +4,13 @@
   "version": "0.1.0",
   "private": true,
   "description": "三人共用的休闲应用运行时长提醒小工具（本地计时切片）",
+  "author": "sanyuan388800",
   "main": "dist-electron/main.js",
   "scripts": {
     "build:renderer": "vite build",
     "build:main": "tsc -p tsconfig.electron.json",
     "build": "tsc -p tsconfig.json && vite build && tsc -p tsconfig.electron.json",
+    "dist": "pnpm build && electron-builder --win nsis --x64",
     "start": "electron . --no-sandbox --disable-gpu",
     "test": "node tests/prove-it/run.cjs"
   },
@@ -22,9 +24,47 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.1.4",
+    "electron-builder": "26.18.0",
     "electron": "45.8.2",
     "playwright-core": "^1.66.0",
     "typescript": "5.9.3",
     "vite": "7.3.1"
+  },
+  "build": {
+    "appId": "com.sanyuan388800.qiangzhong",
+    "productName": "墙钟",
+    "copyright": "Copyright © 2026 sanyuan388800",
+    "artifactName": "Qiangzhong-${version}-setup.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "native/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asar": false,
+    "npmRebuild": false,
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "墙钟",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

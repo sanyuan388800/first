@@ -137,6 +137,8 @@ function log(message: string): void {
 function readConfigPath(): string | undefined {
   const index = process.argv.indexOf('--config');
   if (index >= 0) return process.argv[index + 1];
+  const fromEnv = process.env.REMINDER_TOOL_CONFIG?.trim();
+  if (fromEnv) return fromEnv;
   return undefined;
 }
 

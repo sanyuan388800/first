@@ -4,6 +4,7 @@ dist-electron/
 artifacts/
 *.log
 .electron-cache/
+release/
 .env
 .env.*
 !.env.example

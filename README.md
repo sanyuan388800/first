@@ -32,6 +32,21 @@
 - pnpm
 - 一个开通了**文档型数据库**（`pgdoc_data` schema）并启用**用户名密码登录**的 CloudBase 环境
 
+## 下载安装（推荐给普通使用者）
+
+不需要 Node.js、pnpm 或 Git，直接下载 Windows 安装包即可：
+
+1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.0-setup.exe`。
+2. 双击运行安装包，按提示选择安装目录；安装器会创建桌面和开始菜单快捷方式。
+3. 启动「墙钟」，使用管理员在 CloudBase 中创建的账号登录。
+
+说明：
+
+- 安装包是当前用户的 NSIS 安装版，不需要单独安装 Node.js；卸载后不会自动删除本机登录态和计时数据。
+- 安装包没有购买代码签名证书，Windows SmartScreen 可能显示「未知发布者」；需要选择「更多信息 → 仍要运行」。
+- 仓库如果是私有的，对方还必须先被加入协作者，或你把仓库设为 Public，否则下载 Release 也会被拒绝。
+- 当前提供的是 x64 安装包；首次启动会注册当前用户的开机自启项。
+
 ## 快速开始
 
 ```powershell
@@ -40,9 +55,25 @@ pnpm build
 pnpm start
 ```
 
-`pnpm start` 会以 `--no-sandbox --disable-gpu` 启动 Electron，适合受控桌面环境。当前仓库没有配置安装包打包流程，按源码方式运行；需要安装程序时可自行接入 electron-builder。
+`pnpm start` 会以 `--no-sandbox --disable-gpu` 启动 Electron，适合受控桌面环境。源码运行和重新打包需要 Node.js 24 + pnpm。
 
 首次启动会进入登录页。账号需在 CloudBase 身份认证中由管理员创建并设置密码，客户端不提供自助注册。
+
+重新生成安装包：
+
+```powershell
+pnpm install
+pnpm dist
+```
+
+生成文件在 `release/Qiangzhong-0.1.0-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
+
+```powershell
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://registry.npmmirror.com/-/binary/electron-builder-binaries/"
+pnpm dist
+```
+
+`release/`、`dist/`、`dist-electron/` 和 `node_modules/` 均为本地产物，已在 `.gitignore` 中忽略。构建产物不要直接提交到 Git，应上传到 GitHub Releases。
 
 ## CloudBase 配置
 

@@ -1,4 +1,6 @@
 allowBuilds:
   esbuild: true
+  core-js-pure: false
+  electron-winstaller: false
 minimumReleaseAgeExclude:
   - electron@45.8.2
