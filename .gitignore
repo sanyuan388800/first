@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+artifacts/
+*.log
+.electron-cache/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+tests/prove-it/screenshots/

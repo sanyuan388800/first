@@ -1,0 +1,12 @@
+{
+  "watchedApps": ["electron.exe"],
+  "windowStart": "00:00",
+  "windowEnd": "23:59",
+  "promptIntervalSeconds": 4,
+  "popupThresholdSeconds": 10,
+  "lightTips": ["【测试小贴士】这是 30 分钟轻提醒占位文案"],
+  "strongTips": ["【测试小贴士】这是 2 小时强提醒占位文案"],
+  "lightDurationMs": 6000,
+  "strongDurationMs": 8000,
+  "pollIntervalMs": 250
+}
