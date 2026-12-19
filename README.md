@@ -169,3 +169,7 @@ pnpm test
 - 仓库不包含 CloudBase 密钥、账号密码、访问令牌、私钥或本机会话文件；`artifacts/`（含加密登录态 `cloudbase-session.bin` 和本地测试数据）不提交。
 - 登录会话由 Electron `safeStorage` 加密保存在用户本机，不要手动拷贝或上传数据目录。
 - 请不要把旧的 AstrBot/个人配置、登录二维码或私聊导入这个仓库。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。
