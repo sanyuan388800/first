@@ -17,6 +17,7 @@
 - **每日名言与本地天气**：主界面显示每日一条名言和本地天气提醒（带伞/添衣等建议）。
 - **开机自启**：每次启动自动注册当前 Windows 用户的 `ReminderTool` 启动项，并携带数据目录参数。
 - **登录入场动画**：登录成功或恢复登录进入主界面时播放约 5 秒的透明「堂堂登场」动画。
+- **自动更新**：Windows 安装版会自动检查 GitHub Release，在后台下载新版本，并提示重启安装；也可以选择稍后，在下次退出时自动安装。
 
 ## 技术栈
 
@@ -36,7 +37,7 @@
 
 不需要 Node.js、pnpm 或 Git，直接下载 Windows 安装包即可：
 
-1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.1-setup.exe`。
+1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.2-setup.exe`。
 2. 双击运行安装包，按提示选择安装目录；安装器会创建桌面和开始菜单快捷方式。
 3. 启动「墙钟」，使用管理员在 CloudBase 中创建的账号登录。
 
@@ -46,6 +47,7 @@
 - 安装包没有购买代码签名证书，Windows SmartScreen 可能显示「未知发布者」；需要选择「更多信息 → 仍要运行」。
 - 仓库如果是私有的，对方还必须先被加入协作者，或你把仓库设为 Public，否则下载 Release 也会被拒绝。
 - 当前提供的是 x64 安装包；首次启动会注册当前用户的开机自启项。
+- v0.1.1 及更早版本没有自动更新代码，需要手动安装一次 v0.1.2；之后的版本会自动检查并升级。
 
 ## 快速开始
 
@@ -66,7 +68,7 @@ pnpm install
 pnpm dist
 ```
 
-生成文件在 `release/Qiangzhong-0.1.1-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
+生成文件在 `release/Qiangzhong-0.1.2-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
 
 ```powershell
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://registry.npmmirror.com/-/binary/electron-builder-binaries/"
@@ -74,6 +76,21 @@ pnpm dist
 ```
 
 `release/`、`dist/`、`dist-electron/` 和 `node_modules/` 均为本地产物，已在 `.gitignore` 中忽略。构建产物不要直接提交到 Git，应上传到 GitHub Releases。
+
+### 自动更新
+
+从 v0.1.2 开始，Windows 安装版启动约 8 秒后会检查 GitHub Release，之后每 4 小时检查一次；发现更高版本会在后台自动下载。下载完成后：
+
+- 主窗口在前台时会弹出「立即重启更新 / 稍后」；选「稍后」会在下次退出时自动安装。
+- 主窗口不在前台时会显示托盘气泡通知，下次打开主窗口时再提示；也可以直接退出软件完成安装。
+
+自动更新使用 `electron-updater`，更新源是公开仓库 `https://github.com/sanyuan388800/first` 的 Releases。每次发布新版本时必须：
+
+1. 递增 `package.json` 的 `version` 并推送代码；
+2. 在 GitHub 创建**已发布**的 Release（不能是草稿或预发布）；
+3. 同时上传 `Qiangzhong-<version>-setup.exe`、`Qiangzhong-<version>-setup.exe.blockmap` 和 `latest.yml` 三个文件。只上传 exe 不会触发自动更新。
+
+测试时可设置 `REMINDER_TOOL_DISABLE_UPDATER=1` 跳过更新检查。当前安装包没有代码签名，Windows SmartScreen 仍可能显示「未知发布者」。
 
 ## CloudBase 配置
 
@@ -106,6 +123,7 @@ pnpm dist
 | `REMINDER_TOOL_SETTINGS_DOC_ID` | 设置文档 ID，默认 `global` |
 | `REMINDER_TOOL_CONFIG` | 本地 JSON 配置路径；用于加速测试计时，不设置时使用内置默认值 |
 | `REMINDER_TOOL_DISABLE_AUTOSTART` | 设为 `1` 时跳过此次自启动注册（用于测试） |
+| `REMINDER_TOOL_DISABLE_UPDATER` | 设为 `1` 时跳过自动更新检查（用于测试） |
 
 命令行 `--data-dir=<路径>` 也可以指定数据目录；开机自启项会自动带上当前数据目录。环境 ID 和管理员 UID 是部署标识，不是密钥；不要将腾讯云 SecretId/SecretKey 等真正密钥写入客户端或仓库。
 

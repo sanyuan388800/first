@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, Tray } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, screen, Tray } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import { TimerEngine, type EngineStatus, type ReminderPayload } from './engine';
 import { CloudbaseAuth, type CloudSettings } from './cloudbase-auth';
 import { DailyInfoService } from './daily-info';
@@ -57,6 +58,11 @@ let settingsPollTimer: NodeJS.Timeout | null = null;
 let syncingSettings = false;
 let lastCloudSettingsJson = '';
 let presenceTimer: NodeJS.Timeout | null = null;
+let updateCheckTimer: NodeJS.Timeout | null = null;
+let updateReadyVersion = '';
+let updateDialogShowing = false;
+let updatePromptDeferred = false;
+let updateCheckInProgress = false;
 let syncingPresence = false;
 let lastPresenceSignature = '';
 let viewerIsAdmin = false;
@@ -124,6 +130,83 @@ function configureAutoStart(): void {
   }
 }
 
+function setupAutoUpdater(): void {
+  if (!app.isPackaged || process.platform !== 'win32') {
+    log('auto-update skipped: not a packaged Windows build');
+    return;
+  }
+  if (process.env.REMINDER_TOOL_DISABLE_UPDATER === '1') {
+    log('auto-update skipped by REMINDER_TOOL_DISABLE_UPDATER');
+    return;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('checking-for-update', () => log('auto-update checking'));
+  autoUpdater.on('update-available', (info) => log(`auto-update available version=${info.version}`));
+  autoUpdater.on('update-not-available', (info) => log(`auto-update not available version=${info.version}`));
+  autoUpdater.on('update-downloaded', (info) => {
+    log(`auto-update downloaded version=${info.version}`);
+    if (updateReadyVersion === info.version) return;
+    updateReadyVersion = info.version;
+    updatePromptDeferred = false;
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()) {
+      void promptForUpdate(info.version);
+    } else {
+      tray?.displayBalloon({
+        title: '墙钟有新版本',
+        content: `新版本 ${info.version} 已下载，下次退出时自动安装。`,
+        iconType: 'info',
+      });
+    }
+  });
+  autoUpdater.on('error', (error) => log(`auto-update error: ${error.message}`));
+  const check = () => {
+    if (updateCheckInProgress) return;
+    updateCheckInProgress = true;
+    void autoUpdater
+      .checkForUpdates()
+      .catch((error: unknown) =>
+        log(`auto-update check failed: ${error instanceof Error ? error.message : String(error)}`),
+      )
+      .finally(() => {
+        updateCheckInProgress = false;
+      });
+  };
+  setTimeout(check, 8000);
+  updateCheckTimer = setInterval(check, 4 * 60 * 60 * 1000);
+}
+
+async function promptForUpdate(version: string): Promise<void> {
+  if (updateDialogShowing || updatePromptDeferred) return;
+  updateDialogShowing = true;
+  try {
+    const options = {
+      type: 'info' as const,
+      buttons: ['立即重启更新', '稍后'],
+      defaultId: 0,
+      cancelId: 1,
+      title: '墙钟更新',
+      message: `新版本 ${version} 已下载`,
+      detail: '重启墙钟后会安装新版本。选择“稍后”则在下次退出时自动安装。',
+      noLink: true,
+    };
+    const result =
+      mainWindow && !mainWindow.isDestroyed()
+        ? await dialog.showMessageBox(mainWindow, options)
+        : await dialog.showMessageBox(options);
+    if (result.response === 0) {
+      log(`auto-update installing version=${version}`);
+      autoUpdater.quitAndInstall();
+    } else {
+      updatePromptDeferred = true;
+    }
+  } catch (error) {
+    log(`auto-update prompt failed: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    updateDialogShowing = false;
+  }
+}
+
 function log(message: string): void {
   const line = `[${new Date().toISOString()}] ${message}`;
   process.stdout.write(`${line}\n`);
@@ -175,6 +258,9 @@ function createMainWindow(): void {
   });
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
+  });
+  mainWindow.on('focus', () => {
+    if (updateReadyVersion) void promptForUpdate(updateReadyVersion);
   });
   mainWindow.on('close', (event) => {
     if (!isQuitting) {
@@ -495,6 +581,7 @@ app.whenReady().then(() => {
   createTray();
   startRuntime();
   configureAutoStart();
+  setupAutoUpdater();
   const overlayPreviewKind = process.env.REMINDER_TOOL_OVERLAY_PREVIEW;
   if (overlayPreviewKind === 'light' || overlayPreviewKind === 'strong') {
     setTimeout(() => {
@@ -538,6 +625,10 @@ app.on('before-quit', () => {
   if (presenceTimer) {
     clearInterval(presenceTimer);
     presenceTimer = null;
+  }
+  if (updateCheckTimer) {
+    clearInterval(updateCheckTimer);
+    updateCheckTimer = null;
   }
   void authClient?.markMemberOffline();
   closeOverlay();
