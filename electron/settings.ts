@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { normalizeWatchedApps } from './app-names';
 
 export interface Settings {
   watchedApps: string[];
@@ -71,7 +72,7 @@ export function loadSettings(explicitPath?: string): LoadedSettings {
     ...DEFAULT_SETTINGS,
     ...raw,
     watchedApps: Array.isArray(raw.watchedApps)
-      ? raw.watchedApps.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim().toLowerCase())
+      ? normalizeWatchedApps(raw.watchedApps.filter((item): item is string => typeof item === 'string' && item.trim().length > 0))
       : DEFAULT_SETTINGS.watchedApps,
     windowStart: asClock(raw.windowStart, DEFAULT_SETTINGS.windowStart),
     windowEnd: asClock(raw.windowEnd, DEFAULT_SETTINGS.windowEnd),
@@ -88,4 +89,3 @@ export function loadSettings(explicitPath?: string): LoadedSettings {
 
   return { settings: merged, source: 'file', configPath: resolved };
 }
-

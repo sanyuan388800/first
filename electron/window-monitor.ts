@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { normalizeWatchedApps } from './app-names';
 
 export interface WindowMonitorCallbacks {
   onUpdate: (active: boolean, activeApp: string | null) => void;
@@ -22,12 +23,13 @@ export class WindowMonitor {
   ) {}
 
   start(): void {
-    if (!this.apps.length) {
+    const appNames = normalizeWatchedApps(this.apps);
+    if (!appNames.length) {
       this.callbacks.onUpdate(false, null);
       return;
     }
     fs.mkdirSync(this.tempDir, { recursive: true });
-    this.callbacks.log(`starting window monitor for [${this.apps.join(', ')}] every ${this.pollIntervalMs}ms`);
+    this.callbacks.log(`starting window monitor for [${appNames.join(', ')}] every ${this.pollIntervalMs}ms`);
     const child = spawn(
       'powershell.exe',
       [
@@ -38,7 +40,7 @@ export class WindowMonitor {
         '-File',
         this.scriptPath,
         '-Processes',
-        this.apps.join(','),
+        appNames.join(','),
         '-ExcludePids',
         this.excludePids.join(','),
         '-IntervalMs',

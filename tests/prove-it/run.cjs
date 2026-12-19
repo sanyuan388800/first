@@ -268,6 +268,12 @@ async function main() {
     const { TimerEngine } = require(path.join(projectRoot, 'dist-electron', 'engine.js'));
     const { splitTipClauses } = require(path.join(projectRoot, 'dist-electron', 'tip-clauses.js'));
     const { isSupportedSoundSource } = require(path.join(projectRoot, 'dist-electron', 'sound-source.js'));
+    const { normalizeWatchedApps } = require(path.join(projectRoot, 'dist-electron', 'app-names.js'));
+    assert.deepEqual(
+      normalizeWatchedApps(['LimbusCompany', 'STEAM.EXE', ' limbuscompany ']),
+      ['limbuscompany.exe', 'steam.exe'],
+      '受监控应用名没有自动补 .exe / 去重',
+    );
     assert.equal(isSupportedSoundSource('https://example.com/sound.mp3'), true);
     assert.equal(isSupportedSoundSource('http://127.0.0.1:4567/sound.wav'), true);
     assert.equal(isSupportedSoundSource(adminSettings.lightSound), true);

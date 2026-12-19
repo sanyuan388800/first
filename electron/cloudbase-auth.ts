@@ -3,6 +3,7 @@ import path from 'node:path';
 import { app, safeStorage } from 'electron';
 import cloudbase from '@cloudbase/js-sdk';
 import { isSupportedSoundSource } from './sound-source';
+import { normalizeWatchedApps } from './app-names';
 
 const ENV_ID = process.env.REMINDER_TOOL_CLOUDBASE_ENV || 'frequent-ox-d2gx43z5le8575d23';
 const REGION = 'ap-shanghai';
@@ -585,7 +586,7 @@ function parseStringList(value: unknown): string[] {
 
 function parseCloudSettings(raw: unknown): CloudSettings | null {
   const doc = raw as Record<string, unknown>;
-  const watchedApps = [...new Set(parseStringList(doc.watchedApps).map((item) => item.toLowerCase()))];
+  const watchedApps = normalizeWatchedApps(parseStringList(doc.watchedApps));
   const lightTips = parseStringList(doc.lightTips);
   const strongTips = parseStringList(doc.strongTips);
   if (!lightTips.length || !strongTips.length) return null;
@@ -619,7 +620,7 @@ function validateSettingsInput(input: CloudSettings): { ok: true; settings: Clou
   if (popupThresholdMinutes < promptIntervalMinutes) {
     return { ok: false, error: '强提醒阈值不能小于轻提醒间隔' };
   }
-  const watchedApps = parseStringList(input.watchedApps).map((item) => item.toLowerCase());
+  const watchedApps = normalizeWatchedApps(parseStringList(input.watchedApps));
   const lightTips = parseStringList(input.lightTips);
   const strongTips = parseStringList(input.strongTips);
   const lightSound = asSound(input.lightSound, '');
@@ -635,7 +636,7 @@ function validateSettingsInput(input: CloudSettings): { ok: true; settings: Clou
       windowEnd,
       promptIntervalMinutes,
       popupThresholdMinutes,
-      watchedApps: [...new Set(watchedApps)],
+      watchedApps,
       lightTips,
       strongTips,
       lightSound,

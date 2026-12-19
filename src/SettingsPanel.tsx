@@ -179,7 +179,7 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
             </div>
 
             <label>
-              受监控应用（每行或逗号分隔，如 game.exe）
+                受监控应用（每行或逗号分隔，可不写 .exe，会自动补全）
               <textarea rows={2} value={watchedAppsText} onChange={(e) => setWatchedAppsText(e.target.value)} disabled={busy} placeholder="不填写则不监控任何应用" />
             </label>
 

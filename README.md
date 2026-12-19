@@ -36,7 +36,7 @@
 
 不需要 Node.js、pnpm 或 Git，直接下载 Windows 安装包即可：
 
-1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.0-setup.exe`。
+1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.1-setup.exe`。
 2. 双击运行安装包，按提示选择安装目录；安装器会创建桌面和开始菜单快捷方式。
 3. 启动「墙钟」，使用管理员在 CloudBase 中创建的账号登录。
 
@@ -66,7 +66,7 @@ pnpm install
 pnpm dist
 ```
 
-生成文件在 `release/Qiangzhong-0.1.0-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
+生成文件在 `release/Qiangzhong-0.1.1-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
 
 ```powershell
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://registry.npmmirror.com/-/binary/electron-builder-binaries/"
@@ -126,6 +126,8 @@ pnpm start
 ### 管理员设置
 
 管理员登录后右上角有「管理员设置」。可改：开始/结束时间、轻提醒间隔（正整数分钟）、强提醒阈值（正整数分钟）、受监控应用（每行或逗号分隔）、轻/强文案库、轻/强音效。
+
+- 受监控应用填写实际进程的可执行文件名，例如 `LimbusCompany.exe` 或 `limbuscompany`；程序会自动转小写并在缺少 `.exe` 时补全，大小写和扩展名不用手动记。窗口标题不是进程名。
 
 - 文案库每行一条；触发时按中文 `，`/英文 `,` 拆句，分隔逗号不显示，其他文字和标点原样保留。
 - 轻提示只从轻提示分句池随机抽一句，强提醒只从强提醒分句池随机抽一句；超过一句时不会连续两次重复同一句。
