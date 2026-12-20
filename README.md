@@ -18,6 +18,7 @@
 - **开机自启**：每次启动自动注册当前 Windows 用户的 `ReminderTool` 启动项，并携带数据目录参数。
 - **登录入场动画**：登录成功或恢复登录进入主界面时播放约 5 秒的透明「堂堂登场」动画。
 - **自动更新**：Windows 安装版会自动检查 GitHub Release，在后台下载新版本，并提示重启安装；也可以选择稍后，在下次退出时自动安装。
+- **手动检查更新**：托盘图标右键菜单提供「立即检查更新」，点击后马上检查并下载，手动检查的结果会通过托盘气泡提示。
 - **受监控应用选择**：管理员可从当前打开的可见窗口里点选要监控的软件，自动抓取真实进程名；云端只保存可移植的进程名规则，不保存本机路径。
 
 ## 技术栈
@@ -38,7 +39,7 @@
 
 不需要 Node.js、pnpm 或 Git，直接下载 Windows 安装包即可：
 
-1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.3-setup.exe`。
+1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.4-setup.exe`。
 2. 双击运行安装包，按提示选择安装目录；安装器会创建桌面和开始菜单快捷方式。
 3. 启动「墙钟」，使用管理员在 CloudBase 中创建的账号登录。
 
@@ -48,7 +49,7 @@
 - 安装包没有购买代码签名证书，Windows SmartScreen 可能显示「未知发布者」；需要选择「更多信息 → 仍要运行」。
 - 仓库如果是私有的，对方还必须先被加入协作者，或你把仓库设为 Public，否则下载 Release 也会被拒绝。
 - 当前提供的是 x64 安装包；首次启动会注册当前用户的开机自启项。
-- v0.1.1 及更早版本没有自动更新代码，需要手动安装一次当前最新版（v0.1.3 或之后）；从 v0.1.2 起会自动检查更新。
+- v0.1.1 及更早版本没有自动更新代码，需要手动安装一次当前最新版（v0.1.4 或之后）；从 v0.1.2 起会自动检查更新。
 
 ## 快速开始
 
@@ -69,7 +70,7 @@ pnpm install
 pnpm dist
 ```
 
-生成文件在 `release/Qiangzhong-0.1.3-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
+生成文件在 `release/Qiangzhong-0.1.4-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
 
 ```powershell
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://registry.npmmirror.com/-/binary/electron-builder-binaries/"
@@ -84,6 +85,8 @@ pnpm dist
 
 - 主窗口在前台时会弹出「立即重启更新 / 稍后」；选「稍后」会在下次退出时自动安装。
 - 主窗口不在前台时会显示托盘气泡通知，下次打开主窗口时再提示；也可以直接退出软件完成安装。
+
+托盘右键菜单里有「立即检查更新」，点击后不等待 4 小时周期马上检查。手动检查发现已是最新版本、发现新版本正在下载、或网络失败时都会通过托盘气泡提示；结果同时写入本机 `app.log`。
 
 自动更新使用 `electron-updater`，更新源是公开仓库 `https://github.com/sanyuan388800/first` 的 Releases。每次发布新版本时必须：
 

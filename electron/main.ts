@@ -64,6 +64,8 @@ let updateReadyVersion = '';
 let updateDialogShowing = false;
 let updatePromptDeferred = false;
 let updateCheckInProgress = false;
+let updaterReady = false;
+let updateCheckTrigger = '';
 let syncingPresence = false;
 let lastPresenceSignature = '';
 let viewerIsAdmin = false;
@@ -131,6 +133,28 @@ function configureAutoStart(): void {
   }
 }
 
+function checkForUpdatesNow(trigger: string): void {
+  if (!updaterReady) {
+    log(`auto-update check skipped trigger=${trigger}: not initialized`);
+    return;
+  }
+  if (updateCheckInProgress) {
+    log(`auto-update check skipped trigger=${trigger}: already in progress`);
+    return;
+  }
+  updateCheckInProgress = true;
+  updateCheckTrigger = trigger;
+  log(`auto-update check requested trigger=${trigger}`);
+  void autoUpdater
+    .checkForUpdates()
+    .catch((error: unknown) =>
+      log(`auto-update check failed: ${error instanceof Error ? error.message : String(error)}`),
+    )
+    .finally(() => {
+      updateCheckInProgress = false;
+    });
+}
+
 function setupAutoUpdater(): void {
   if (!app.isPackaged || process.platform !== 'win32') {
     log('auto-update skipped: not a packaged Windows build');
@@ -143,8 +167,26 @@ function setupAutoUpdater(): void {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('checking-for-update', () => log('auto-update checking'));
-  autoUpdater.on('update-available', (info) => log(`auto-update available version=${info.version}`));
-  autoUpdater.on('update-not-available', (info) => log(`auto-update not available version=${info.version}`));
+  autoUpdater.on('update-available', (info) => {
+    log(`auto-update available version=${info.version}`);
+    if (updateCheckTrigger === 'menu') {
+      tray?.displayBalloon({
+        title: '墙钟发现新版本',
+        content: `新版本 ${info.version} 正在后台下载…`,
+        iconType: 'info',
+      });
+    }
+  });
+  autoUpdater.on('update-not-available', (info) => {
+    log(`auto-update not available version=${info.version}`);
+    if (updateCheckTrigger === 'menu') {
+      tray?.displayBalloon({
+        title: '墙钟已是新版本',
+        content: `当前已是最新版本 ${info.version}。`,
+        iconType: 'info',
+      });
+    }
+  });
   autoUpdater.on('update-downloaded', (info) => {
     log(`auto-update downloaded version=${info.version}`);
     if (updateReadyVersion === info.version) return;
@@ -160,21 +202,19 @@ function setupAutoUpdater(): void {
       });
     }
   });
-  autoUpdater.on('error', (error) => log(`auto-update error: ${error.message}`));
-  const check = () => {
-    if (updateCheckInProgress) return;
-    updateCheckInProgress = true;
-    void autoUpdater
-      .checkForUpdates()
-      .catch((error: unknown) =>
-        log(`auto-update check failed: ${error instanceof Error ? error.message : String(error)}`),
-      )
-      .finally(() => {
-        updateCheckInProgress = false;
+  autoUpdater.on('error', (error) => {
+    log(`auto-update error: ${error.message}`);
+    if (updateCheckTrigger === 'menu') {
+      tray?.displayBalloon({
+        title: '墙钟更新检查失败',
+        content: '网络连接异常，请稍后重试。',
+        iconType: 'warning',
       });
-  };
-  setTimeout(check, 8000);
-  updateCheckTimer = setInterval(check, 4 * 60 * 60 * 1000);
+    }
+  });
+  updaterReady = true;
+  setTimeout(() => checkForUpdatesNow('startup'), 8000);
+  updateCheckTimer = setInterval(() => checkForUpdatesNow('interval'), 4 * 60 * 60 * 1000);
 }
 
 async function promptForUpdate(version: string): Promise<void> {
@@ -280,6 +320,7 @@ function createTray(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: '显示状态窗口', click: () => showMainWindow() },
+      { label: '立即检查更新', click: () => checkForUpdatesNow('menu') },
       { type: 'separator' },
       {
         label: '退出',

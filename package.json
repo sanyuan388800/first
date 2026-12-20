@@ -1,7 +1,7 @@
 {
   "name": "reminder-tool",
   "productName": "墙钟",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "三人共用的休闲应用运行时长提醒小工具（本地计时切片）",
   "author": "sanyuan388800",
