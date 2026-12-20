@@ -271,8 +271,17 @@ async function main() {
     const { normalizeWatchedApps } = require(path.join(projectRoot, 'dist-electron', 'app-names.js'));
     assert.deepEqual(
       normalizeWatchedApps(['LimbusCompany', 'STEAM.EXE', ' limbuscompany ']),
-      ['limbuscompany.exe', 'steam.exe'],
-      '受监控应用名没有自动补 .exe / 去重',
+      ['LimbusCompany.exe', 'STEAM.EXE'],
+      '受监控应用名没有保留原始大小写 / 自动补 .exe / 忽略大小写去重',
+    );
+    const { discoverVisibleWindows } = require(path.join(projectRoot, 'dist-electron', 'window-picker.js'));
+    const visibleWindows = discoverVisibleWindows(
+      path.join(projectRoot, 'native', 'list-visible-windows.ps1'),
+    );
+    assert.ok(visibleWindows.length > 0, '窗口选择列表没有返回当前可见窗口');
+    assert.ok(
+      visibleWindows.every((item) => item.title && item.processName && item.pid > 0),
+      '窗口选择列表缺少标题、进程名或 PID',
     );
     assert.equal(isSupportedSoundSource('https://example.com/sound.mp3'), true);
     assert.equal(isSupportedSoundSource('http://127.0.0.1:4567/sound.wav'), true);
@@ -389,6 +398,27 @@ async function main() {
     await page.getByRole('button', { name: '管理员设置' }).click();
     await page.waitForSelector('.settings-panel', { timeout: 10000 });
     try {
+      const windowList = await page.evaluate(() => window.reminder.listVisibleWindows());
+      assert.equal(windowList.ok, true, JSON.stringify(windowList));
+      assert.ok(Array.isArray(windowList.windows), '当前窗口列表格式错误');
+      assert.ok(
+        windowList.windows.every((item) => item.title && item.processName.endsWith('.exe') && item.pid > 0),
+        '当前窗口列表缺少标题、.exe 进程名或 PID',
+      );
+      await page.getByRole('button', { name: /从当前打开的窗口选择/ }).click();
+      await page.waitForSelector('.watched-picker', { timeout: 10000 });
+      const windowOptions = page.locator('.watched-window-option');
+      if ((await windowOptions.count()) > 0) {
+        const firstProcess = (await windowOptions.first().locator('strong').innerText()).trim();
+        await windowOptions.first().click();
+        assert.ok(
+          (await page.locator('.settings-form textarea').first().inputValue()).includes(firstProcess),
+          '点选窗口后没有把真实进程名加入受监控应用',
+        );
+      }
+      await page.screenshot({ path: path.join(screenshotDir, '10-window-picker.png') });
+      await page.locator('.watched-picker-close').click();
+      await page.waitForSelector('.watched-picker', { state: 'detached', timeout: 5000 });
       const selects = page.locator('.settings-panel select');
       assert.equal(await selects.count(), 2, '应当有轻/强两个音效选择框');
       const lightOptions = await selects.nth(0).locator('option').allTextContents();

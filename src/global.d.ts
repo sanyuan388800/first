@@ -5,6 +5,7 @@ import type {
   ChatSendResult,
   CloudSettingsInput,
   DailyQuote,
+  DiscoveredWindowListResult,
   LocalWeather,
   MemberStatusListResult,
   EngineSettings,
@@ -27,6 +28,7 @@ declare global {
       authSignOut: () => Promise<void>;
       getSettings: () => Promise<EngineSettings | null>;
       saveSettings: (settings: CloudSettingsInput) => Promise<SaveSettingsResult>;
+      listVisibleWindows: () => Promise<DiscoveredWindowListResult>;
       listMessages: () => Promise<ChatListResult>;
       sendMessage: (text: string) => Promise<ChatSendResult>;
       markChatRead: (upTo: string) => Promise<ChatMarkReadResult>;

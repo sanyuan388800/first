@@ -8,6 +8,7 @@ import { CloudbaseAuth, type CloudSettings } from './cloudbase-auth';
 import { DailyInfoService } from './daily-info';
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from './settings';
 import { WindowMonitor } from './window-monitor';
+import { discoverVisibleWindows } from './window-picker';
 
 function trace(message: string): void {
   const traceFile = process.env.REMINDER_TRACE_FILE;
@@ -526,6 +527,21 @@ ipcMain.handle('settings:save', async (_event, payload: CloudSettings) => {
   lastCloudSettingsJson = JSON.stringify(result.settings);
   applyRuntimeSettings(next, 'admin-save');
   return { ok: true, settings: next };
+});
+ipcMain.handle('windows:list-visible', async () => {
+  const state = await authClient?.getState();
+  if (!state?.authenticated || !state.user?.isAdmin) {
+    return { ok: false, error: '只有管理员可以选择受监控窗口' };
+  }
+  try {
+    const windows = discoverVisibleWindows(
+      path.join(app.getAppPath(), 'native', 'list-visible-windows.ps1'),
+    ).filter((item) => item.pid !== process.pid);
+    return { ok: true, windows };
+  } catch (error) {
+    log(`window list failed: ${error instanceof Error ? error.message : String(error)}`);
+    return { ok: false, error: '读取当前窗口失败，请稍后重试' };
+  }
 });
 ipcMain.handle('chat:list', async () => {
   if (!authClient) return { ok: false, error: '聊天室尚未就绪' };

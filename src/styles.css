@@ -1102,6 +1102,103 @@ body:has(.overlay-shell) {
   border-color: #7b746b;
 }
 
+.watched-picker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: -6px 0 14px;
+}
+
+.settings-pick,
+.watched-picker-close {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(112, 90, 64, 0.2);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #5a4938;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-pick:hover,
+.watched-picker-close:hover {
+  border-color: #8d8276;
+}
+
+.settings-pick:disabled,
+.watched-picker-close:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.watched-picker-hint {
+  color: #8f8172;
+  font-size: 12px;
+}
+
+.watched-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  margin: -4px 0 14px;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid rgba(112, 90, 64, 0.2);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.watched-picker-empty {
+  margin: 4px 0;
+  color: #8f8172;
+  font-size: 12px;
+}
+
+.watched-window-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(127, 105, 82, 0.06);
+  color: #332b23;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.watched-window-option:hover {
+  border-color: rgba(112, 90, 64, 0.25);
+  background: rgba(127, 105, 82, 0.11);
+}
+
+.watched-window-option strong {
+  color: #332b23;
+  font-size: 14px;
+}
+
+.watched-window-option span {
+  color: #8f8172;
+  font-size: 12px;
+}
+
+.watched-window-option.is-added {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.watched-picker-close {
+  align-self: flex-start;
+}
+
 .settings-saved {
   margin-top: 4px;
   padding: 10px 12px;

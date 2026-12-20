@@ -1,9 +1,19 @@
 export function normalizeWatchedAppName(value: string): string {
-  const normalized = value.trim().toLowerCase();
-  if (!normalized) return '';
-  return normalized.endsWith('.exe') ? normalized : `${normalized}.exe`;
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  return /\.exe$/i.test(trimmed) ? trimmed : `${trimmed}.exe`;
 }
 
 export function normalizeWatchedApps(values: string[]): string[] {
-  return [...new Set(values.map(normalizeWatchedAppName).filter(Boolean))];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values) {
+    const normalized = normalizeWatchedAppName(value);
+    if (!normalized) continue;
+    const key = normalized.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(normalized);
+  }
+  return result;
 }

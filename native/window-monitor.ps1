@@ -156,7 +156,7 @@ public static class VisibleWindowProbe
 '@
 
 Add-Type -TypeDefinition $code -Language CSharp
-$names = @($Processes -split ',' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -ne "" })
+$names = @($Processes -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
 $excluded = @($ExcludePids -split ',' | ForEach-Object { $v = 0; if ([uint32]::TryParse($_.Trim(), [ref]$v)) { $v } })
 
 if ($Once) {

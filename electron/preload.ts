@@ -11,6 +11,7 @@ import type {
 } from './cloudbase-auth';
 import type { DailyQuote, LocalWeather } from './daily-info';
 import type { Settings } from './settings';
+import type { DiscoveredWindow } from './window-picker';
 
 type SaveSettingsResult = { ok: true; settings: Settings } | { ok: false; error: string };
 
@@ -35,6 +36,8 @@ const api = {
   getSettings: (): Promise<Settings | null> => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings: CloudSettings): Promise<SaveSettingsResult> =>
     ipcRenderer.invoke('settings:save', settings),
+  listVisibleWindows: (): Promise<{ ok: true; windows: DiscoveredWindow[] } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('windows:list-visible'),
   listMessages: (): Promise<ChatListResult> => ipcRenderer.invoke('chat:list'),
   sendMessage: (text: string): Promise<ChatSendResult> => ipcRenderer.invoke('chat:send', text),
   markChatRead: (upTo: string): Promise<ChatMarkReadResult> =>

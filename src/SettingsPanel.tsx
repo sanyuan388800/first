@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { EngineSettings } from './types';
+import type { DiscoveredWindow, EngineSettings } from './types';
 
 const SOUND_OPTIONS = [
   { label: '系统通知（notify）', value: 'C:\\Windows\\Media\\notify.wav' },
@@ -35,6 +35,11 @@ function splitApps(value: string): string[] {
     .filter(Boolean);
 }
 
+function watchedAppKey(value: string): string {
+  const lower = value.trim().toLowerCase();
+  return lower.endsWith('.exe') ? lower : `${lower}.exe`;
+}
+
 interface SettingsPanelProps {
   onClose: () => void;
 }
@@ -49,6 +54,8 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
   const [promptMinutes, setPromptMinutes] = useState('30');
   const [popupMinutes, setPopupMinutes] = useState('120');
   const [watchedAppsText, setWatchedAppsText] = useState('');
+  const [visibleWindows, setVisibleWindows] = useState<DiscoveredWindow[] | null>(null);
+  const [pickingWindows, setPickingWindows] = useState(false);
   const [lightTipsText, setLightTipsText] = useState('');
   const [strongTipsText, setStrongTipsText] = useState('');
   const [lightSound, setLightSound] = useState(SOUND_OPTIONS[0].value);
@@ -64,6 +71,35 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
     setStrongTipsText(settings.strongTips.join('\n'));
     setLightSound(settings.lightSound);
     setStrongSound(settings.strongSound);
+  }
+
+  function addWatchedApp(processName: string) {
+    setWatchedAppsText((current) => {
+      const existing = splitApps(current);
+      if (existing.some((item) => watchedAppKey(item) === watchedAppKey(processName))) return current;
+      return [...existing, processName].join('\n');
+    });
+  }
+
+  async function handlePickVisibleWindows() {
+    if (pickingWindows) return;
+    setPickingWindows(true);
+    setError('');
+    try {
+      const result = await window.reminder.listVisibleWindows();
+      if (result.ok) {
+        setVisibleWindows(result.windows);
+        if (!result.windows.length) setError('当前没有可选择的可见窗口，请先打开要监控的软件。');
+      } else {
+        setVisibleWindows(null);
+        setError(result.error);
+      }
+    } catch {
+      setVisibleWindows(null);
+      setError('读取当前窗口失败，请稍后重试');
+    } finally {
+      setPickingWindows(false);
+    }
   }
 
   useEffect(() => {
@@ -137,6 +173,8 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
     }
   }
 
+  const watchedImportKeys = new Set(splitApps(watchedAppsText).map(watchedAppKey));
+
   return (
     <div className="settings-backdrop" role="presentation" onClick={onClose}>
       <section
@@ -179,9 +217,52 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
             </div>
 
             <label>
-                受监控应用（每行或逗号分隔，可不写 .exe，会自动补全）
+                受监控应用（每行或逗号分隔；保留进程名大小写，可不写 .exe，会自动补全）
               <textarea rows={2} value={watchedAppsText} onChange={(e) => setWatchedAppsText(e.target.value)} disabled={busy} placeholder="不填写则不监控任何应用" />
             </label>
+            <div className="watched-picker-bar">
+              <button
+                type="button"
+                className="settings-pick"
+                onClick={handlePickVisibleWindows}
+                disabled={busy || pickingWindows}
+              >
+                {pickingWindows ? '正在读取窗口…' : '从当前打开的窗口选择…'}
+              </button>
+              <span className="watched-picker-hint">
+                只把进程名规则保存到云端，不保存本机路径；成员电脑按自己的进程名匹配。
+              </span>
+            </div>
+            {visibleWindows ? (
+              <div className="watched-picker" role="group" aria-label="当前打开的窗口">
+                {visibleWindows.length === 0 ? (
+                  <p className="watched-picker-empty">当前没有可选择的窗口。</p>
+                ) : (
+                  visibleWindows.map((item) => {
+                    const added = watchedImportKeys.has(watchedAppKey(item.processName));
+                    return (
+                      <button
+                        key={`${item.pid}-${item.processName}`}
+                        type="button"
+                        className={`watched-window-option${added ? ' is-added' : ''}`}
+                        onClick={() => addWatchedApp(item.processName)}
+                        disabled={busy || added}
+                      >
+                        <strong>{item.processName}</strong>
+                        <span>{added ? '已加入受监控列表' : item.title}</span>
+                      </button>
+                    );
+                  })
+                )}
+                <button
+                  type="button"
+                  className="watched-picker-close"
+                  onClick={() => setVisibleWindows(null)}
+                >
+                  收起窗口列表
+                </button>
+              </div>
+            ) : null}
 
             <div className="settings-grid two">
               <label>

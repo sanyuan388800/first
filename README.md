@@ -18,6 +18,7 @@
 - **开机自启**：每次启动自动注册当前 Windows 用户的 `ReminderTool` 启动项，并携带数据目录参数。
 - **登录入场动画**：登录成功或恢复登录进入主界面时播放约 5 秒的透明「堂堂登场」动画。
 - **自动更新**：Windows 安装版会自动检查 GitHub Release，在后台下载新版本，并提示重启安装；也可以选择稍后，在下次退出时自动安装。
+- **受监控应用选择**：管理员可从当前打开的可见窗口里点选要监控的软件，自动抓取真实进程名；云端只保存可移植的进程名规则，不保存本机路径。
 
 ## 技术栈
 
@@ -37,7 +38,7 @@
 
 不需要 Node.js、pnpm 或 Git，直接下载 Windows 安装包即可：
 
-1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.2-setup.exe`。
+1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.3-setup.exe`。
 2. 双击运行安装包，按提示选择安装目录；安装器会创建桌面和开始菜单快捷方式。
 3. 启动「墙钟」，使用管理员在 CloudBase 中创建的账号登录。
 
@@ -47,7 +48,7 @@
 - 安装包没有购买代码签名证书，Windows SmartScreen 可能显示「未知发布者」；需要选择「更多信息 → 仍要运行」。
 - 仓库如果是私有的，对方还必须先被加入协作者，或你把仓库设为 Public，否则下载 Release 也会被拒绝。
 - 当前提供的是 x64 安装包；首次启动会注册当前用户的开机自启项。
-- v0.1.1 及更早版本没有自动更新代码，需要手动安装一次 v0.1.2；之后的版本会自动检查并升级。
+- v0.1.1 及更早版本没有自动更新代码，需要手动安装一次当前最新版（v0.1.3 或之后）；从 v0.1.2 起会自动检查更新。
 
 ## 快速开始
 
@@ -68,7 +69,7 @@ pnpm install
 pnpm dist
 ```
 
-生成文件在 `release/Qiangzhong-0.1.2-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
+生成文件在 `release/Qiangzhong-0.1.3-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
 
 ```powershell
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://registry.npmmirror.com/-/binary/electron-builder-binaries/"
@@ -145,7 +146,8 @@ pnpm start
 
 管理员登录后右上角有「管理员设置」。可改：开始/结束时间、轻提醒间隔（正整数分钟）、强提醒阈值（正整数分钟）、受监控应用（每行或逗号分隔）、轻/强文案库、轻/强音效。
 
-- 受监控应用填写实际进程的可执行文件名，例如 `LimbusCompany.exe` 或 `limbuscompany`；程序会自动转小写并在缺少 `.exe` 时补全，大小写和扩展名不用手动记。窗口标题不是进程名。
+- 受监控应用保存的是各电脑都能共用的进程名，不是管理员电脑上的完整路径，例如 `LimbusCompany.exe`。显示和保存保留原始大小写，后台匹配不区分大小写；缺少 `.exe` 会自动补全。窗口标题不是进程名。
+- 点击「从当前打开的窗口选择…」会列出当前可见窗口的进程名和标题，点选窗口即可加入受监控列表，不用猜真实 exe 名。这个列表只读取管理员电脑上的当前窗口来生成进程名规则，不会把本机路径写入云端；其他成员电脑按同一进程名在本机匹配。如果某位成员安装的 exe 名不同，可以再手动添加一个别名。
 
 - 文案库每行一条；触发时按中文 `，`/英文 `,` 拆句，分隔逗号不显示，其他文字和标点原样保留。
 - 轻提示只从轻提示分句池随机抽一句，强提醒只从强提醒分句池随机抽一句；超过一句时不会连续两次重复同一句。

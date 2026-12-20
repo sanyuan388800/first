@@ -68,6 +68,16 @@ export type SaveSettingsResult =
   | { ok: true; settings: EngineSettings }
   | { ok: false; error: string };
 
+export interface DiscoveredWindow {
+  pid: number;
+  processName: string;
+  title: string;
+}
+
+export type DiscoveredWindowListResult =
+  | { ok: true; windows: DiscoveredWindow[] }
+  | { ok: false; error: string };
+
 export interface ChatMessage {
   id: string;
   senderUid: string;
