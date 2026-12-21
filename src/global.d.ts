@@ -11,6 +11,7 @@ import type {
   EngineSettings,
   EngineStatus,
   OverlayPayload,
+  PhoneBindResult,
   SaveSettingsResult,
   SignInResult,
 } from './types';
@@ -25,6 +26,8 @@ declare global {
       reportOverlayEvent: (event: { type: string; detail?: string }) => void;
       authGetState: () => Promise<AuthState>;
       authSignIn: (username: string, password: string) => Promise<SignInResult>;
+      requestPhoneBindCode: (phone: string) => Promise<PhoneBindResult>;
+      verifyPhoneBindCode: (code: string) => Promise<PhoneBindResult>;
       authSignOut: () => Promise<void>;
       getSettings: () => Promise<EngineSettings | null>;
       saveSettings: (settings: CloudSettingsInput) => Promise<SaveSettingsResult>;

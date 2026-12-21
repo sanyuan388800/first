@@ -20,6 +20,7 @@
 - **自动更新**：Windows 安装版会自动检查 GitHub Release，在后台下载新版本，并提示重启安装；也可以选择稍后，在下次退出时自动安装。
 - **手动检查更新**：托盘图标右键菜单提供「立即检查更新」，点击后马上检查并下载，手动检查的结果会通过托盘气泡提示。
 - **受监控应用选择**：管理员可从当前打开的可见窗口里点选要监控的软件，自动抓取真实进程名；云端只保存可移植的进程名规则，不保存本机路径。
+- **Android 手机端**：手机号短信登录、单独累计手机使用时长、在手机上选择受监控 App、本地轻/强提醒通知，并按设备向成员状态上报。
 
 ## 技术栈
 
@@ -39,7 +40,7 @@
 
 不需要 Node.js、pnpm 或 Git，直接下载 Windows 安装包即可：
 
-1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.1.4-setup.exe`。
+1. 打开 [GitHub Releases](https://github.com/sanyuan388800/first/releases)，下载最新版的 `Qiangzhong-0.2.0-setup.exe`。
 2. 双击运行安装包，按提示选择安装目录；安装器会创建桌面和开始菜单快捷方式。
 3. 启动「墙钟」，使用管理员在 CloudBase 中创建的账号登录。
 
@@ -49,7 +50,7 @@
 - 安装包没有购买代码签名证书，Windows SmartScreen 可能显示「未知发布者」；需要选择「更多信息 → 仍要运行」。
 - 仓库如果是私有的，对方还必须先被加入协作者，或你把仓库设为 Public，否则下载 Release 也会被拒绝。
 - 当前提供的是 x64 安装包；首次启动会注册当前用户的开机自启项。
-- v0.1.1 及更早版本没有自动更新代码，需要手动安装一次当前最新版（v0.1.4 或之后）；从 v0.1.2 起会自动检查更新。
+- v0.1.1 及更早版本没有自动更新代码，需要手动安装一次当前最新版（v0.2.0 或之后）；从 v0.1.2 起会自动检查更新。
 
 ## 快速开始
 
@@ -70,7 +71,7 @@ pnpm install
 pnpm dist
 ```
 
-生成文件在 `release/Qiangzhong-0.1.4-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
+生成文件在 `release/Qiangzhong-0.2.0-setup.exe`。`pnpm dist` 会先构建再调用 electron-builder（NSIS x64）；构建需要网络下载 Electron 与 NSIS 工具链，GitHub 下载超时时可设置：
 
 ```powershell
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://registry.npmmirror.com/-/binary/electron-builder-binaries/"
@@ -95,6 +96,32 @@ pnpm dist
 3. 同时上传 `Qiangzhong-<version>-setup.exe`、`Qiangzhong-<version>-setup.exe.blockmap` 和 `latest.yml` 三个文件。只上传 exe 不会触发自动更新。
 
 测试时可设置 `REMINDER_TOOL_DISABLE_UPDATER=1` 跳过更新检查。当前安装包没有代码签名，Windows SmartScreen 仍可能显示「未知发布者」。
+
+## Android 手机端
+
+Android 首版用于「手机单独计时 + 本地提醒 + 状态上报」：
+
+1. 先把电脑端升级到 v0.2.0，登录后在右上角点「绑定手机号」，按短信验证码绑定当前账号。
+2. 在 Android 手机上安装 GitHub Release 里的 `Qiangzhong-Android-0.1.0.apk`。
+3. 打开墙钟 Android，用**刚绑定手机号 + 短信验证码**登录同一个账号。
+4. 按页面提示授权「使用情况访问」和通知权限，点「选择受监控 App」勾选本机要统计的应用，再点「开始手机计时」。
+5. 手机累计和电脑累计是分开的两条设备记录，不会相加；手机会按管理员设置的时段和轻/强阈值发本地通知。
+
+注意：
+
+- 手机端必须保持墙钟的通知栏常驻「记录服务」；部分手机还需要在系统电池设置里允许墙钟后台运行 / 关闭电池优化，否则系统可能停止统计。
+- Android 只统计用户勾选 App 在前台使用的时间；锁屏、息屏或其他 App 在前台时不计入。
+- 云端成员状态现在按设备显示（电脑、手机各自累计）；旧版电脑记录会自动视为电脑设备，不需要迁移。
+- 管理员设置、`settings/global`、聊天和账号 UID 不变；手机与电脑共用同一个账号。
+
+Android 源工程位于 `android/`，使用 Gradle 8.7、Android SDK 34、Java 17；构建命令：
+
+```powershell
+cd android
+gradle assembleDebug
+```
+
+APK 生成在 `android/app/build/outputs/apk/debug/app-debug.apk`。`android/local.properties`、Gradle 缓存和构建产物不提交。手机端首版暂不包含聊天室和手机端设置界面。
 
 ## CloudBase 配置
 

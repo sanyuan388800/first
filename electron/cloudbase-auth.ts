@@ -32,6 +32,8 @@ export type SignInResult =
   | { ok: true; user: AuthUser }
   | { ok: false; error: string };
 
+export type PhoneCodeResult = { ok: true } | { ok: false; error: string };
+
 export interface CloudSettings {
   windowStart: string;
   windowEnd: string;
@@ -86,6 +88,10 @@ export interface MemberStatus {
   thresholdReached: boolean;
   reminded: boolean;
   updatedAt: string;
+  platform: 'windows' | 'android' | 'other';
+  deviceId: string;
+  deviceName: string;
+  devices: MemberStatus[];
 }
 
 export interface MemberStatusInput {
@@ -169,11 +175,32 @@ function readableAuthError(error: RawAuthResponse['error']): string {
   }
 }
 
+function normalizePhoneNumber(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const compact = value.trim().replace(/[\s-]/g, '');
+  if (/^1[3-9]\d{9}$/.test(compact)) return `+86${compact}`;
+  if (/^\+\d{8,15}$/.test(compact)) return compact;
+  return '';
+}
+
+function readablePhoneError(error?: { code?: string; message?: string }): string {
+  const code = error?.code ?? '';
+  if (/already|exist|bound/i.test(code)) return '该手机号已绑定其他账号';
+  if (/invalid.*(code|otp)|(code|otp).*(invalid|expired)|verification/i.test(code)) {
+    return '验证码不正确或已过期，请重试';
+  }
+  if (/rate|too.?many|frequent/i.test(code)) return '操作太频繁，请稍后再试';
+  if (/not.?found/i.test(code)) return '该手机号还没有绑定账号';
+  return '手机号操作失败，请检查网络后重试';
+}
+
 export class CloudbaseAuth {
   private readonly client = cloudbase.init({ env: ENV_ID, region: REGION });
   private readonly auth = this.client.auth();
   private readonly sessionFile: string;
   private state: Promise<AuthState> | null = null;
+  private pendingPhoneBind: ((params: { phone: string; token: string }) => Promise<any>) | null = null;
+  private pendingBindPhone = '';
 
   constructor(private readonly writeLog: (message: string) => void) {
     this.sessionFile = path.join(app.getPath('userData'), SESSION_FILE);
@@ -265,6 +292,57 @@ export class CloudbaseAuth {
       const maybeResponse = error as { code?: string; message?: string };
       this.writeLog(`auth sign-in error code=${maybeResponse.code ?? 'unknown'}`);
       return { ok: false, error: readableAuthError(maybeResponse) };
+    }
+  }
+
+  async requestPhoneBindCode(input: unknown): Promise<PhoneCodeResult> {
+    const state = await this.getState();
+    if (!state.authenticated) return { ok: false, error: '请先登录电脑端账号' };
+    const phone = normalizePhoneNumber(input);
+    if (!phone) return { ok: false, error: '请输入有效的手机号（如 13800138000）' };
+    try {
+      const result = (await this.auth.updateUser({ phone })) as {
+        data?: { verifyOtp?: (params: { phone: string; token: string }) => Promise<any> };
+        error?: { code?: string; message?: string };
+      };
+      if (result.error || !result.data?.verifyOtp) {
+        this.writeLog(`phone bind code failed code=${result.error?.code ?? 'unknown'}`);
+        return { ok: false, error: readablePhoneError(result.error) };
+      }
+      this.pendingPhoneBind = result.data.verifyOtp;
+      this.pendingBindPhone = phone;
+      this.writeLog('phone bind code requested');
+      return { ok: true };
+    } catch (error) {
+      const maybe = error as { code?: string; message?: string };
+      this.writeLog(`phone bind code error code=${maybe?.code ?? 'unknown'}`);
+      return { ok: false, error: readablePhoneError(maybe) };
+    }
+  }
+
+  async verifyPhoneBindCode(input: unknown): Promise<PhoneCodeResult> {
+    const code = typeof input === 'string' ? input.trim() : '';
+    if (!/^\d{4,8}$/.test(code)) return { ok: false, error: '请输入收到的验证码' };
+    const verify = this.pendingPhoneBind;
+    const phone = this.pendingBindPhone;
+    if (!verify || !phone) return { ok: false, error: '请先获取验证码' };
+    try {
+      const result = (await verify({ phone, token: code })) as {
+        data?: { user?: unknown };
+        error?: { code?: string; message?: string };
+      };
+      if (result.error || !result.data?.user) {
+        this.writeLog(`phone bind verify failed code=${result.error?.code ?? 'unknown'}`);
+        return { ok: false, error: readablePhoneError(result.error) };
+      }
+      this.pendingPhoneBind = null;
+      this.pendingBindPhone = '';
+      this.writeLog(`phone bind ok uid=${(await this.getState()).user?.uid ?? ''}`);
+      return { ok: true };
+    } catch (error) {
+      const maybe = error as { code?: string; message?: string };
+      this.writeLog(`phone bind verify error code=${maybe?.code ?? 'unknown'}`);
+      return { ok: false, error: readablePhoneError(maybe) };
     }
   }
 
@@ -420,6 +498,9 @@ export class CloudbaseAuth {
         counting: Boolean(input.counting),
         thresholdReached: Boolean(input.thresholdReached),
         reminded: Boolean(input.reminded),
+        platform: 'windows',
+        deviceId: 'desktop',
+        deviceName: '电脑',
       });
       if (result.code) {
         this.writeLog(`presence publish failed code=${result.code} message=${result.message ?? ''}`);
@@ -471,8 +552,13 @@ export class CloudbaseAuth {
         return { ok: false, error: '读取成员状态失败' };
       }
       const rows = Array.isArray(result.data) ? result.data : [];
-      const members: MemberStatus[] = rows
-        .map((row: Record<string, unknown>) => ({
+      const devices: MemberStatus[] = rows
+        .map((row: Record<string, unknown>) => {
+          const platform = row.platform === 'android' ? 'android' : 'windows';
+          const deviceId = String(
+            row.deviceId ?? (platform === 'android' ? row._id ?? '' : 'desktop'),
+          );
+          return {
           uid: String(row.uid ?? row._id ?? ''),
           username: String(row.username ?? ''),
           displayName: String(row.displayName ?? row.username ?? '成员'),
@@ -491,8 +577,33 @@ export class CloudbaseAuth {
           thresholdReached: Boolean(row.thresholdReached),
           reminded: Boolean(row.reminded),
           updatedAt: String(row.updatedAt ?? ''),
-        }))
+            platform,
+            deviceId: deviceId || 'device',
+            deviceName: String(row.deviceName ?? (platform === 'android' ? 'Android 手机' : '电脑')),
+            devices: [] as MemberStatus[],
+          };
+        })
         .filter((member: MemberStatus) => member.uid);
+      const grouped = new Map<string, MemberStatus[]>();
+      for (const device of devices) {
+        const list = grouped.get(device.uid) ?? [];
+        list.push(device);
+        grouped.set(device.uid, list);
+      }
+      const members: MemberStatus[] = [...grouped.values()].map((list) => {
+        list.sort((a, b) => (a.platform === b.platform ? 0 : a.platform === 'windows' ? -1 : 1));
+        const primary = list.find((device) => device.platform === 'windows') ?? list[0];
+        const lastSeenAt = list
+          .map((device) => device.lastSeenAt)
+          .sort()
+          .at(-1) ?? primary.lastSeenAt;
+        return {
+          ...primary,
+          online: list.some((device) => device.online),
+          lastSeenAt,
+          devices: list,
+        };
+      });
       return { ok: true, members };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

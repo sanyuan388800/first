@@ -358,6 +358,35 @@ body {
   color: #985a37;
 }
 
+.member-device {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #e4dfd7;
+}
+
+.member-device-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.member-device-name {
+  flex: none;
+  color: #584a3d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.member-device-head .member-activity {
+  margin-top: 0;
+  min-width: 0;
+}
+
+.member-device .member-stats {
+  margin-top: 3px;
+}
+
 .members-empty,
 .members-error {
   margin: 4px 0 0;
@@ -1234,6 +1263,41 @@ body:has(.overlay-shell) {
   height: 44px;
   margin-top: 0;
   box-shadow: none;
+}
+
+.phone-bind-panel {
+  width: min(480px, calc(100vw - 32px));
+  max-width: 480px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.phone-bind-note {
+  margin: 14px 0 0;
+  color: #756756;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.phone-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-code-row input {
+  min-width: 0;
+  flex: 1;
+}
+
+.phone-code-row .settings-pick {
+  flex: none;
+  height: 40px;
+  white-space: nowrap;
+}
+
+.phone-bind-done {
+  margin-top: 16px;
 }
 
 /* ---------- chat ---------- */

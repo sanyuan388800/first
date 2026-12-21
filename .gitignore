@@ -13,3 +13,7 @@ release/
 *.pfx
 *.p12
 tests/prove-it/screenshots/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

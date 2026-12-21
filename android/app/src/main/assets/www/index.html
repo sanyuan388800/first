@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <title>墙钟</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div>
+          <h1>墙钟</h1>
+          <p>手机单独计时</p>
+        </div>
+        <button id="logoutBtn" class="small-button" type="button" hidden>退出登录</button>
+      </header>
+
+      <section id="loginView" class="card">
+        <h2>手机号登录</h2>
+        <p class="hint">先用电脑登录墙钟并绑定手机号，再用该手机号接收短信验证码登录。</p>
+        <label>
+          手机号
+          <input id="phoneInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="请输入手机号" />
+        </label>
+        <button id="sendCodeBtn" class="primary" type="button">获取短信验证码</button>
+        <label>
+          短信验证码
+          <input id="codeInput" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="请输入验证码" />
+        </label>
+        <button id="loginBtn" class="primary" type="button">登录</button>
+        <p id="loginMsg" class="message" role="status"></p>
+      </section>
+
+      <section id="mainView" hidden>
+        <section class="hero card">
+          <p class="eyebrow">手机今日累计</p>
+          <div id="clock" class="clock">00:00:00</div>
+          <p id="stateText" class="state-text">等待开始手机计时</p>
+        </section>
+
+        <section class="card account">
+          <div>
+            <div id="accountName" class="account-name">已登录</div>
+            <div id="accountDetail" class="hint"></div>
+          </div>
+          <span id="monitorDot" class="monitor-dot"></span>
+        </section>
+
+        <section class="card">
+          <h2>权限与设置</h2>
+          <div class="action-list">
+            <button id="usageBtn" class="action" type="button">去授权「使用情况访问」</button>
+            <button id="notifyBtn" class="action" type="button">允许发送提醒通知</button>
+            <button id="pickBtn" class="action" type="button">选择受监控 App</button>
+            <button id="startBtn" class="action primary" type="button">开始手机计时</button>
+            <button id="stopBtn" class="action" type="button">停止手机计时</button>
+          </div>
+          <p id="mainMsg" class="message" role="status"></p>
+        </section>
+
+        <section class="card">
+          <h2>当前受监控 App</h2>
+          <p id="selectedSummary" class="hint"></p>
+        </section>
+
+        <section id="pickerView" class="card" hidden>
+          <div class="picker-head">
+            <h2>选择受监控 App</h2>
+            <button id="closePickerBtn" class="small-button" type="button">取消</button>
+          </div>
+          <p class="hint">只统计勾选的 App 在前台使用的时间，其他 App 不计入。</p>
+          <div id="appList" class="app-list"></div>
+          <button id="saveAppsBtn" class="primary" type="button">保存选择</button>
+        </section>
+
+        <p class="footnote">手机时长与电脑分开累计。手机需要保持墙钟的“记录服务”通知运行，部分手机还需在系统设置里允许墙钟后台运行。</p>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

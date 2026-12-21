@@ -3,6 +3,7 @@ import ChatPanel from './ChatPanel';
 import DailyInfo from './DailyInfo';
 import LoginEntrance from './LoginEntrance';
 import MemberStatusPanel from './MemberStatusPanel';
+import PhoneBinding from './PhoneBinding';
 import SettingsPanel from './SettingsPanel';
 import type { AuthUser, EngineStatus } from './types';
 
@@ -52,6 +53,7 @@ export default function Dashboard({ user, onSignedOut }: DashboardProps) {
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showPhoneBind, setShowPhoneBind] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -113,6 +115,9 @@ export default function Dashboard({ user, onSignedOut }: DashboardProps) {
                 聊天室
                 {unreadCount > 0 ? <span className="unread-badge">{unreadCount > 99 ? '99+' : unreadCount}</span> : null}
               </button>
+              <button className="chat-button" type="button" onClick={() => setShowPhoneBind(true)}>
+                绑定手机号
+              </button>
               {user.isAdmin ? (
                 <button className="admin-button" type="button" onClick={() => setShowSettings(true)}>
                   管理员设置
@@ -170,6 +175,7 @@ export default function Dashboard({ user, onSignedOut }: DashboardProps) {
       <LoginEntrance />
       <ChatPanel user={user} open={chatOpen} onClose={() => setChatOpen(false)} onUnreadChange={setUnreadCount} />
       {showSettings ? <SettingsPanel onClose={() => setShowSettings(false)} /> : null}
+      {showPhoneBind ? <PhoneBinding onClose={() => setShowPhoneBind(false)} /> : null}
     </main>
   );
 }

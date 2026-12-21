@@ -548,6 +548,14 @@ ipcMain.handle('auth:sign-in', async (_event, payload: { username?: unknown; pas
   }
   return result;
 });
+ipcMain.handle('auth:phone-bind-request', async (_event, phone: unknown) => {
+  if (!authClient) return { ok: false, error: '登录服务尚未就绪，请稍后再试' };
+  return authClient.requestPhoneBindCode(phone);
+});
+ipcMain.handle('auth:phone-bind-verify', async (_event, code: unknown) => {
+  if (!authClient) return { ok: false, error: '登录服务尚未就绪，请稍后再试' };
+  return authClient.verifyPhoneBindCode(code);
+});
 ipcMain.handle('auth:sign-out', async () => {
   await authClient?.markMemberOffline();
   await authClient?.signOut();

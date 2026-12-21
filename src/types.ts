@@ -37,6 +37,8 @@ export interface AuthState {
 
 export type SignInResult = { ok: true; user: AuthUser } | { ok: false; error: string };
 
+export type PhoneBindResult = { ok: true } | { ok: false; error: string };
+
 export interface EngineSettings {
   watchedApps: string[];
   windowStart: string;
@@ -112,6 +114,10 @@ export interface MemberStatus {
   thresholdReached: boolean;
   reminded: boolean;
   updatedAt: string;
+  platform: 'windows' | 'android' | 'other';
+  deviceId: string;
+  deviceName: string;
+  devices: MemberStatus[];
 }
 
 export type MemberStatusListResult =

@@ -81,14 +81,9 @@ export default function MemberStatusPanel({ user }: { user: AuthUser }) {
       ) : (
         <div className="members-grid">
           {ordered.map((member) => {
-            const online = isMemberOnline(member, now);
+            const devices = member.devices?.length ? member.devices : [member];
+            const online = devices.some((device) => isMemberOnline(device, now));
             const mine = member.uid === user.uid;
-            const accumulated = member.dateKey === today ? member.accumulatedMs : 0;
-            const activity = online
-              ? member.activeApp
-                ? `正在运行 ${member.activeApp}${member.counting ? '' : '（未计时）'}`
-                : '当前没有受监控应用在前台'
-              : '暂无实时状态';
             return (
               <article
                 key={member.uid}
@@ -100,19 +95,36 @@ export default function MemberStatusPanel({ user }: { user: AuthUser }) {
                   {mine ? <span className="member-you">我</span> : null}
                   <span className="member-presence">{online ? '在线' : '离线'}</span>
                 </div>
-                {user.isAdmin ? <div className="member-activity">{activity}</div> : null}
-                <div className="member-stats">
-                  <span>
-                    {online ? '今日累计' : '上次累计'} <b>{formatClock(accumulated)}</b>
-                  </span>
-                  <span
-                    className={`member-reminder ${
-                      member.reminded || member.thresholdReached ? 'warm' : ''
-                    }`}
-                  >
-                    {reminderText(member, online)}
-                  </span>
-                </div>
+                {devices.map((device) => {
+                  const deviceOnline = isMemberOnline(device, now);
+                  const accumulated = device.dateKey === today ? device.accumulatedMs : 0;
+                  const deviceLabel = device.platform === 'android' ? device.deviceName || '手机' : '电脑';
+                  const activity = deviceOnline
+                    ? device.activeApp
+                      ? `正在运行 ${device.activeApp}${device.counting ? '' : '（未计时）'}`
+                      : '当前没有受监控应用在前台'
+                    : '暂无实时状态';
+                  return (
+                    <div className="member-device" key={`${device.deviceId}-${device.platform}`}>
+                      <div className="member-device-head">
+                        <span className="member-device-name">{deviceLabel}</span>
+                        {user.isAdmin ? <div className="member-activity">{activity}</div> : null}
+                      </div>
+                      <div className="member-stats">
+                        <span>
+                          {deviceOnline ? '今日累计' : '上次累计'} <b>{formatClock(accumulated)}</b>
+                        </span>
+                        <span
+                          className={`member-reminder ${
+                            device.reminded || device.thresholdReached ? 'warm' : ''
+                          }`}
+                        >
+                          {reminderText(device, deviceOnline)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </article>
             );
           })}

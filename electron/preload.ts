@@ -32,6 +32,10 @@ const api = {
   authGetState: (): Promise<AuthState> => ipcRenderer.invoke('auth:get-state'),
   authSignIn: (username: string, password: string): Promise<SignInResult> =>
     ipcRenderer.invoke('auth:sign-in', { username, password }),
+  requestPhoneBindCode: (phone: string): Promise<{ ok: true } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('auth:phone-bind-request', phone),
+  verifyPhoneBindCode: (code: string): Promise<{ ok: true } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('auth:phone-bind-verify', code),
   authSignOut: (): Promise<void> => ipcRenderer.invoke('auth:sign-out'),
   getSettings: (): Promise<Settings | null> => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings: CloudSettings): Promise<SaveSettingsResult> =>
